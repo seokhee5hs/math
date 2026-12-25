@@ -1,0 +1,40 @@
+* { box-sizing: border-box; }
+html { color: #141821; background: #eceef4; font-family: "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+body, h1, p, ol { margin: 0; }
+.sheets { display: grid; gap: 14px; justify-items: center; padding: 14px; }
+.sheet { width: min(100%, 210mm); min-height: 265mm; padding: 10mm 12mm 8mm; background: #fff; border: 1px solid #dfe3ed; box-shadow: 0 2px 12px #18213b0e; }
+.sheet-header { border-top: 2px solid #232739; border-bottom: 1px solid #79808c; padding: 2.5mm 0 3mm; }
+.sheet-header h1 { font-size: 22pt; line-height: 1.22; letter-spacing: -.05em; margin: 1mm 0; }
+.sheet-header p { font-size: 10pt; }
+.sheet-header .sheet-brand { font-size: 9pt; font-weight: 750; }
+.student-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4mm; margin: 4mm 0 5mm; }
+.student-fields span { display: flex; gap: 1.5mm; align-items: flex-end; font-size: 9pt; white-space: nowrap; }
+.student-fields i { flex: 1; min-width: 3mm; border-bottom: 1px solid #7c808b; height: 5mm; }
+.exercises, .choices, .key-answers { list-style: none; padding: 0; }
+.exercise { min-height: 36mm; break-inside: avoid; padding: 2mm 0 1mm; border-bottom: 1px solid #d6d9df; }
+.prompt { display: grid; grid-template-columns: 8mm 1fr; font-size: 11pt; line-height: 1.45; font-weight: 650; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9mm 5mm; margin: 2mm 0 0 8mm; font-size: 10pt; line-height: 1.4; }
+.choices li { display: flex; gap: 1.5mm; }
+.choice-number { flex: none; }
+.working { min-height: 8mm; }
+.sheet-footer { margin-top: 4mm; text-align: right; font-size: 8.5pt; }
+.key-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2mm 5mm; margin-top: 5mm; font-size: 10pt; }
+.key-answers li { display: flex; gap: 2mm; align-items: baseline; border-bottom: 1px solid #d6d9df; padding: 1mm 0 2mm; break-inside: avoid; line-height: 1.35; }
+.key-answers strong { flex: 0 0 7mm; }
+.print-toolbar { position: sticky; top: 0; display: flex; justify-content: center; padding: 11px; background: #fff; border-bottom: 1px solid #dfe3ed; }
+.print-toolbar button { padding: 8px 15px; border: 1px solid #e7ab84; border-radius: 8px; background: #ffb68a; color: #2c2250; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+@media screen and (max-width: 545px) {
+  .sheets { padding: 8px; }
+  .sheet { padding: 12px; min-height: unset; }
+  .student-fields { grid-template-columns: repeat(2, 1fr); }
+  .choices, .key-answers { grid-template-columns: 1fr; }
+}
+@page { size: A4; margin: 14mm 15mm; }
+@media print {
+  html { background: #fff; }
+  .sheets { display: block; padding: 0; justify-items: normal; }
+  .sheet { width: 100%; padding: 0; min-height: 0; border: 0; box-shadow: none; break-after: page; }
+  .exercise { min-height: 39mm; }
+  .sheet:last-child { break-after: auto; }
+  .print-toolbar { display: none; }
+}

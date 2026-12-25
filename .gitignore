@@ -1,0 +1,9 @@
+node_modules/
+**/.data/
+*.pem
+*.key
+students.json
+student-progress.json
+students.tmp
+student-progress.tmp
+math-school-progress-*.json
