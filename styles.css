@@ -45,6 +45,17 @@ h1, h2, h3, p { margin: 0; }
 .top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .admin-link { color: #433ab0; }
 .admin-link:hover { background: #e8e9fc; }
+#student-access { color: #433ab0; }
+#student-access:hover { background: #e8e9fc; }
+.student-login { width: min(100%, 490px); margin: 24px auto; padding: clamp(17px, 5vw, 30px); }
+.student-login h1 { font-size: clamp(24px, 5vw, 32px); letter-spacing: -.05em; }
+.student-login p { margin: 8px 0 13px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.student-login form { display: grid; gap: 8px; }
+.student-login label { font-size: 13px; font-weight: 700; }
+.student-login input[type="password"] { min-width: 0; min-height: 43px; padding: 8px; border: 1px solid #d8ddea; border-radius: 8px; font: inherit; }
+.student-login .login-option { display: flex; align-items: baseline; gap: 5px; margin: 4px 0; font-weight: 500; }
+.student-login .login-status { margin: 0; color: #894736; }
+.student-login .login-status:empty { display: none; }
 main { max-width: 1432px; margin: auto; padding: 28px 36px 50px; }
 .admin-entry { max-width: 580px; margin: 12vh auto 0; padding: 0 20px 40px; }
 .admin-entry .panel { padding: clamp(20px, 5vw, 36px); }

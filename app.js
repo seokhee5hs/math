@@ -1,6 +1,7 @@
 import { allQuestions, levels, questionsFor, units } from './questions.js';
 import { paintHero, paintIcons } from './graphics.js';
 import { createProgressReport, normalizeStudentCode } from './progress-report.js';
+import { verifyStudentLogin } from './student-auth.js';
 
 const main = document.querySelector('main');
 const navigation = [
@@ -9,17 +10,43 @@ const navigation = [
   ['review', 'notes', '오답 노트'],
   ['history', 'chart', '학습 기록']
 ];
-const storageKey = 'math-step-progress-v1';
-let records = { best: {}, review: {}, attempts: [], answered: 0, correct: 0 };
-try {
-  const stored = JSON.parse(localStorage.getItem(storageKey));
-  if (stored) records = { ...records, ...stored };
-} catch {
-  // The session still works when browser storage is unavailable.
-}
+const guestStorageKey = 'math-step-progress-v1';
+const sessionKey = 'math-school-student-session';
+const emptyRecords = () => ({ best: {}, review: {}, attempts: [], answered: 0, correct: 0 });
 let storageUnavailable = false;
+let student = null;
+let storageKey = guestStorageKey;
+let records = readRecords(storageKey) ?? emptyRecords();
 let semester = 'all';
 let quiz = null;
+
+function readRecords(key) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key));
+    return stored ? { ...emptyRecords(), ...stored } : null;
+  } catch {
+    return null;
+  }
+}
+
+function openStudentProfile(account, copyGuestRecords = false) {
+  const key = `${guestStorageKey}/${account.id}`;
+  const previous = readRecords(key);
+  records = previous ?? (copyGuestRecords ? records : emptyRecords());
+  student = account;
+  storageKey = key;
+  quiz = null;
+  if (!previous && copyGuestRecords) save();
+}
+
+try {
+  const session = sessionStorage.getItem(sessionKey);
+  const savedStudent = await verifyStudentLogin(session);
+  if (savedStudent) openStudentProfile(savedStudent);
+  else if (session) sessionStorage.removeItem(sessionKey);
+} catch {
+  // Browser storage may be unavailable.
+}
 
 function save() {
   try {
@@ -43,7 +70,7 @@ function route() {
   if (page === 'quiz' && unit && level >= 0) {
     return unlocked(unit, level) ? { page, unit, level } : { page: 'unit', unit };
   }
-  if (['units', 'review', 'history'].includes(page)) return { page };
+  if (['units', 'review', 'history', 'login'].includes(page)) return { page };
   return { page: 'home' };
 }
 
@@ -197,12 +224,12 @@ function historyPage() {
     <section class="panel progress-export" aria-labelledby="progress-export-title">
       <div>
         <h2 id="progress-export-title">선생님께 진도 제출</h2>
-        <p>선생님이 알려 준 학생 코드를 넣고 진도 파일을 내려받아 전달하세요.</p>
+        <p>${student ? '로그인한 학생 코드로 진도 파일을 내려받아 선생님께 전달하세요.' : '선생님이 알려 준 학생 코드를 넣고 진도 파일을 내려받아 전달하세요.'}</p>
       </div>
       <form id="progress-export">
         <label for="student-code">학생 코드</label>
         <div class="export-controls">
-          <input id="student-code" name="studentCode" type="text" required minlength="2" maxlength="24" placeholder="예: 3-1-15" autocomplete="off" spellcheck="false">
+          <input id="student-code" name="studentCode" type="text" required minlength="2" maxlength="24" placeholder="예: 3-1-15" autocomplete="off" spellcheck="false"${student ? ` value="${student.code}" readonly` : ''}>
           <button class="button secondary" type="submit">진도 파일 다운로드</button>
         </div>
         <p class="export-status" role="status"></p>
@@ -215,6 +242,23 @@ function historyPage() {
     }).join('')}</ul>` : emptyState('chart', '아직 완료한 학습이 없어요.', '한 단계의 문제를 모두 풀면 이곳에 결과가 기록돼요.')}`;
 }
 
+function studentPage() {
+  return `<section class="panel student-login">
+    ${student ? `<h1>내 학생 계정</h1>
+      <p>학생 코드 <strong>${student.code}</strong></p>
+      <div class="button-row"><a class="button primary" href="#history">내 학습 기록</a><button class="button secondary" type="button" id="student-logout">로그아웃</button></div>` :
+      `<h1>학생 로그인</h1>
+      <p>선생님에게 받은 로그인 키를 붙여넣으세요. 로그인한 학생의 진도는 이 브라우저에 따로 저장됩니다.</p>
+      <form id="student-login" method="post" autocomplete="off">
+        <label for="student-login-key">로그인 키</label>
+        <input id="student-login-key" type="password" maxlength="768" required spellcheck="false" autocapitalize="none">
+        ${records.answered ? '<label class="login-option"><input type="checkbox" name="copyHistory"> 학생 계정에 저장된 진도가 없으면 이 브라우저의 기존 학습 기록 가져오기</label>' : ''}
+        <button class="button primary" type="submit">로그인</button>
+        <p class="login-status" role="status"></p>
+      </form>`}
+  </section>`;
+}
+
 function emptyState(symbol, title, description) {
   return `<div class="panel empty"><span class="tile violet">${icon(symbol)}</span><h2>${title}</h2><p>${description}</p><a href="#units" class="button primary">단원별 학습 ${icon('arrow')}</a></div>`;
 }
@@ -225,14 +269,17 @@ function render(focusTarget) {
   if (page !== 'quiz') quiz = null;
   document.querySelector('#nav').innerHTML = navigation.map(([id, symbol, label]) =>
     `<a href="#${id}" ${id === active ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span></a>`).join('');
-  document.querySelector('#breadcrumb').innerHTML = `${icon(navigation.find(([id]) => id === active)[1])}<span>${navigation.find(([id]) => id === active)[2]}</span>${unit ? `${icon('chevron')}<span>${unit.title}</span>` : ''}`;
+  const [, symbol, label] = navigation.find(([id]) => id === active) ?? ['login', 'school', student ? '내 학생 계정' : '학생 로그인'];
+  document.querySelector('#breadcrumb').innerHTML = `${icon(symbol)}<span>${label}</span>${unit ? `${icon('chevron')}<span>${unit.title}</span>` : ''}`;
+  document.querySelector('#student-access').textContent = student ? '내 학생 계정' : '학생 로그인';
   const views = {
     home: () => `${hero()}${statCards()}${unitSection(true)}`,
     units: () => unitSection(false),
     unit: () => unitPage(unit),
     quiz: () => quizPage(unit, level),
     review: reviewPage,
-    history: historyPage
+    history: historyPage,
+    login: studentPage
   };
   main.innerHTML = views[page]() + (storageUnavailable ? '<p class="storage-warning" role="status">브라우저 저장 공간에 접근할 수 없어 이 탭을 닫으면 학습 기록이 사라질 수 있어요.</p>' : '');
   paintIcons();
@@ -244,10 +291,32 @@ function render(focusTarget) {
   }
 }
 
-main.addEventListener('submit', event => {
+main.addEventListener('submit', async event => {
+  if (event.target.id === 'student-login') {
+    event.preventDefault();
+    const form = event.target;
+    const token = form.querySelector('#student-login-key').value.trim();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    const account = await verifyStudentLogin(token);
+    if (!form.isConnected) return;
+    if (!account) {
+      form.querySelector('.login-status').textContent = '로그인 키가 올바르지 않거나 만료됐어요. 선생님에게 받은 키를 확인해 주세요.';
+      button.disabled = false;
+      return;
+    }
+    try {
+      sessionStorage.setItem(sessionKey, token);
+    } catch {
+      storageUnavailable = true;
+    }
+    openStudentProfile(account, form.elements.copyHistory?.checked);
+    location.hash = '#history';
+    return;
+  }
   if (event.target.id !== 'progress-export') return;
   event.preventDefault();
-  const studentCode = normalizeStudentCode(event.target.elements.studentCode.value);
+  const studentCode = student?.code ?? normalizeStudentCode(event.target.elements.studentCode.value);
   const status = event.target.querySelector('.export-status');
   if (!studentCode) {
     status.textContent = '학생 코드는 영문자, 숫자, 하이픈으로 2~24자까지 입력해 주세요.';
@@ -273,6 +342,19 @@ main.addEventListener('change', event => {
 });
 
 main.addEventListener('click', event => {
+  if (event.target.closest('#student-logout')) {
+    try {
+      sessionStorage.removeItem(sessionKey);
+    } catch {
+      storageUnavailable = true;
+    }
+    student = null;
+    quiz = null;
+    storageKey = guestStorageKey;
+    records = readRecords(storageKey) ?? emptyRecords();
+    render('h1');
+    return;
+  }
   const filter = event.target.closest('[data-filter]');
   if (filter) {
     semester = filter.dataset.filter;
