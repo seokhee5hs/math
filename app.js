@@ -73,9 +73,9 @@ function hero() {
       <span class="graph-root">√</span>
     </div>
     <div class="hero-copy">
-      <span class="hero-label">${icon('spark')} 중3 수학 학습</span>
-      <h1>한 문제씩,<br>수학 <em>레벨업!</em></h1>
-      <p>단원별로 기초부터 심화까지, 내 속도로 실력을 키워요.</p>
+      <span class="hero-label"><span aria-hidden="true">✅</span> 120문제 검토 완료</span>
+      <h1>이승찬의 <br><em>수학스쿨</em></h1>
+      <p>중3 수학을 단원별로, 기초부터 심화까지 내 속도로 공부해요.</p>
       <a class="button primary" href="${target}">${label} ${icon('arrow')}</a>
     </div>
   </section>`;
