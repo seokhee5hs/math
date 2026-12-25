@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
   <title>관리자 모드 | 이승찬의 수학스쿨</title>
   <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./dashboard.css">
+  <link rel="stylesheet" href="./sheet.css">
+  <script type="module" src="./dashboard.js"></script>
 </head>
-<body>
-  <main class="admin-entry">
-    <a class="back-link" href="../">← 학습 홈</a>
-    <section class="panel" aria-labelledby="admin-title">
-      <h1 id="admin-title">관리자 모드</h1>
-      <p>관리자 화면은 새 브라우저 탭에서 열립니다. 로그인 화면이 나오면 클라우드 환경을 연 ChatGPT 계정으로 로그인하세요.</p>
-      <a class="button primary" href="https://cb547f82b2a081918e836227ca10c07a--3000--preview.chatgpt.site/admin/" target="_blank" rel="noopener">관리자 화면 열기</a>
-      <a class="button secondary" href="https://cb547f82b2a081918e836227ca10c07a--3000--preview.chatgpt.site/admin/students/" target="_blank" rel="noopener">학생 관리</a>
-      <a class="button secondary" href="https://cb547f82b2a081918e836227ca10c07a--3000--preview.chatgpt.site/admin/progress/" target="_blank" rel="noopener">학생 진도 점검</a>
-    </section>
+<body class="admin-dashboard">
+  <header class="topbar">
+    <div class="top-inner"><a href="../">이승찬의 수학스쿨</a><span>관리자 모드</span></div>
+  </header>
+  <main id="admin-app" class="teacher-main">
+    <noscript>관리자 로그인을 사용하려면 JavaScript를 켜 주세요.</noscript>
   </main>
 </body>
 </html>
