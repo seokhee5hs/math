@@ -166,6 +166,13 @@ progress::-moz-progress-bar { border-radius: 10px; background: #7565d7; }
 .review-answer > div { display: flex; flex-wrap: wrap; gap: 6px 19px; margin-bottom: 8px; }
 .review-answer .button { margin-top: 13px; }
 .history-header { margin-top: 28px; }
+.progress-export { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px 22px; padding: 17px; }
+.progress-export h2 { font-size: 18px; letter-spacing: -.04em; }
+.progress-export p { margin-top: 5px; color: var(--muted); font-size: 13px; }
+.progress-export label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 750; }
+.export-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.export-controls input { min-height: 42px; width: 130px; border: 1px solid #d8ddea; border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13px; }
+.export-status:empty { display: none; }
 .attempts { list-style: none; margin: 0; padding: 0; }
 .attempts li { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 16px; }
 .attempts li + li { border-top: 1px solid var(--border); }

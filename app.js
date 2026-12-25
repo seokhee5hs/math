@@ -1,5 +1,6 @@
 import { allQuestions, levels, questionsFor, units } from './questions.js';
 import { paintHero, paintIcons } from './graphics.js';
+import { createProgressReport, normalizeStudentCode } from './progress-report.js';
 
 const main = document.querySelector('main');
 const navigation = [
@@ -193,6 +194,20 @@ function historyPage() {
   const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
   return `<div class="page-heading"><h1>학습 기록</h1><p>완료한 단계와 최근 학습 결과를 확인해 보세요.</p></div>
     ${statCards()}
+    <section class="panel progress-export" aria-labelledby="progress-export-title">
+      <div>
+        <h2 id="progress-export-title">선생님께 진도 제출</h2>
+        <p>선생님이 알려 준 학생 코드를 넣고 진도 파일을 내려받아 전달하세요.</p>
+      </div>
+      <form id="progress-export">
+        <label for="student-code">학생 코드</label>
+        <div class="export-controls">
+          <input id="student-code" name="studentCode" type="text" required minlength="2" maxlength="24" placeholder="예: 3-1-15" autocomplete="off" spellcheck="false">
+          <button class="button secondary" type="submit">진도 파일 다운로드</button>
+        </div>
+        <p class="export-status" role="status"></p>
+      </form>
+    </section>
     <div class="section-header history-header"><h2>최근 학습</h2></div>
     ${records.attempts.length ? `<ul class="panel attempts">${records.attempts.map(attempt => {
       const unit = units.find(item => item.id === attempt.unit);
@@ -229,6 +244,28 @@ function render(focusTarget) {
   }
 }
 
+main.addEventListener('submit', event => {
+  if (event.target.id !== 'progress-export') return;
+  event.preventDefault();
+  const studentCode = normalizeStudentCode(event.target.elements.studentCode.value);
+  const status = event.target.querySelector('.export-status');
+  if (!studentCode) {
+    status.textContent = '학생 코드는 영문자, 숫자, 하이픈으로 2~24자까지 입력해 주세요.';
+    event.target.elements.studentCode.focus();
+    return;
+  }
+  const report = createProgressReport(studentCode, records);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `math-school-progress-${studentCode}.json`;
+  event.target.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  status.textContent = '내려받은 진도 파일을 선생님께 전달하세요.';
+});
+
 main.addEventListener('change', event => {
   if (!quiz || quiz.checked || !event.target.matches('input[name="answer"]')) return;
   quiz.choice = quiz.questions[quiz.index].options[Number(event.target.value)];
@@ -250,6 +287,7 @@ main.addEventListener('click', event => {
     quiz.checked = true;
     const question = quiz.questions[quiz.index];
     records.answered += 1;
+    records.lastStudiedAt = new Date().toISOString();
     if (quiz.choice === question.answer) {
       quiz.score += 1;
       records.correct += 1;
@@ -260,7 +298,7 @@ main.addEventListener('click', event => {
     if (quiz.index === quiz.questions.length - 1) {
       const key = keyFor(quiz.unit, quiz.level);
       records.best[key] = Math.max(records.best[key] ?? 0, quiz.score);
-      records.attempts.unshift({ unit: quiz.unit.id, level: quiz.level, score: quiz.score, date: new Date().toISOString() });
+      records.attempts.unshift({ unit: quiz.unit.id, level: quiz.level, score: quiz.score, date: records.lastStudiedAt });
     }
     save();
     render('[data-action="next"]');
