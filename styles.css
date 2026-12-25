@@ -42,7 +42,15 @@ h1, h2, h3, p { margin: 0; }
 .breadcrumb .icon { width: 17px; height: 17px; color: #667491; }
 .grade { flex: none; color: #4d5980; background: #f2f4fc; border: 1px solid #e8ebf7; border-radius: 30px; padding: 6px 11px; font-size: 11px; font-weight: 750; }
 .grade .icon { width: 15px; height: 15px; }
+.top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.admin-link { color: #433ab0; }
+.admin-link:hover { background: #e8e9fc; }
 main { max-width: 1432px; margin: auto; padding: 28px 36px 50px; }
+.admin-entry { max-width: 580px; margin: 12vh auto 0; padding: 0 20px 40px; }
+.admin-entry .panel { padding: clamp(20px, 5vw, 36px); }
+.admin-entry .back-link { margin-bottom: 14px; }
+.admin-entry h1 { font-size: clamp(25px, 6vw, 34px); letter-spacing: -.05em; }
+.admin-entry p { margin: 12px 0 19px; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .hero { position: relative; display: flex; min-height: 307px; overflow: hidden; border-radius: 21px; color: #fff; background: radial-gradient(ellipse at 84% 54%, #34427f 0%, #26346d 34%, #202a5c 62%, #1d254e 100%); isolation: isolate; }
 .hero-copy { position: relative; z-index: 1; padding: 31px 39px; }
 .hero-label { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 5px 10px; border-radius: 30px; border: 1px solid #ffffff32; color: #e0e4ff; background: #ffffff12; font-size: 11px; font-weight: 720; }
@@ -194,6 +202,7 @@ progress::-moz-progress-bar { border-radius: 10px; background: #7565d7; }
   #nav a { min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 3px; font-size: 10px; }
   #nav a .icon { width: 19px; height: 19px; }
   .top-inner { height: 53px; }
+  .top-actions > span.grade { display: none; }
   main { padding-top: 16px; }
   .hero { min-height: 277px; }
   .hero h1 { font-size: clamp(36px, 9vw, 47px); }
