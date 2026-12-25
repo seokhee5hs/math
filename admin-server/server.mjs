@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -27,6 +28,8 @@ const publicAssets = new Map([
   ['/admin/student-key.js', ['student-key.js', 'text/javascript', admin]]
 ]);
 let pdfTasks = 0;
+// Only the authenticated administrator page can read the token.
+const studentFormToken = randomBytes(32).toString('base64url');
 
 function send(response, status, mime, content, headers = {}) {
   response.writeHead(status, { 'Content-Type': `${mime}; charset=utf-8`, ...headers });
@@ -67,16 +70,31 @@ async function receiveReports(request, response) {
 }
 
 async function createStudent(request, response) {
-  if (request.headers['sec-fetch-site'] !== 'same-origin' ||
-      request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
-    return send(response, 403, 'text/plain', '관리자 화면에서 학생을 추가해 주세요.');
+  if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/x-www-form-urlencoded') {
+    return send(response, 415, 'text/plain', '학생 관리 화면에서 학생 추가 양식을 제출해 주세요.');
   }
   const body = await readBody(request, 4096);
   if (body === null) return send(response, 413, 'text/plain', '학생 입력 내용을 확인해 주세요.');
   const form = new URLSearchParams(body);
-  const { student, error } = await addStudent(form.get('code'), form.get('label'));
+  const submittedToken = Buffer.from(form.get('formToken') ?? '');
+  const expectedToken = Buffer.from(studentFormToken);
+  const code = (form.get('code') ?? '').slice(0, 24);
+  const label = (form.get('label') ?? '').slice(0, 40);
+  const renderError = (status, error) => send(response, status, 'text/html',
+    studentsView(listStudents(), { formToken: studentFormToken, code, label, error }));
+  if (submittedToken.length !== expectedToken.length || !timingSafeEqual(submittedToken, expectedToken)) {
+    return renderError(403, 'expired');
+  }
+  let result;
+  try {
+    result = await addStudent(form.get('code'), form.get('label'));
+  } catch (error) {
+    console.error(error.message);
+    return renderError(500, 'storage');
+  }
+  const { student, error } = result;
   if (error) {
-    return send(response, error === 'duplicate' ? 409 : 400, 'text/html', studentsView(listStudents(), { error }));
+    return renderError(error === 'duplicate' ? 409 : 400, error);
   }
   response.writeHead(303, { Location: `/admin/students/?code=${encodeURIComponent(student.code)}#student-key` }).end();
 }
@@ -134,7 +152,7 @@ createServer(async (request, response) => {
     if (pathname === '/admin/students/') {
       const selectedCode = searchParams.get('code');
       return send(response, 200, 'text/html', studentsView(listStudents(), {
-        selectedCode, loginKey: issueStudentKey(selectedCode)
+        formToken: studentFormToken, selectedCode, loginKey: issueStudentKey(selectedCode)
       }));
     }
 

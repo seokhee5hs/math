@@ -1,4 +1,4 @@
-import { createPrivateKey, createPublicKey, randomUUID, sign } from 'node:crypto';
+import { createPrivateKey, createPublicKey, randomBytes, randomUUID, sign } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,11 +29,19 @@ export function listStudents() {
 }
 
 export function addStudent(codeInput, labelInput) {
-  const code = normalizeStudentCode(codeInput);
+  const requestedCode = (codeInput ?? '').trim();
+  const normalizedCode = normalizeStudentCode(requestedCode);
   const label = (labelInput ?? '').trim();
-  if (!code || label.length > 40 || /[\x00-\x1F\x7F]/.test(label)) return Promise.resolve({ error: 'invalid' });
+  if (requestedCode && !normalizedCode) return Promise.resolve({ error: 'invalid-code' });
+  if (label.length > 40 || /[\x00-\x1F\x7F]/.test(label)) return Promise.resolve({ error: 'invalid-label' });
   const addition = pending.then(async () => {
-    if (roster.has(code)) return { error: 'duplicate' };
+    if (normalizedCode && roster.has(normalizedCode)) return { error: 'duplicate' };
+    let code = normalizedCode;
+    if (!code) {
+      do {
+        code = `S-${randomBytes(4).toString('hex').toUpperCase()}`;
+      } while (roster.has(code));
+    }
     const student = { code, label, id: randomUUID() };
     const next = new Map(roster);
     next.set(code, student);

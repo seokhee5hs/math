@@ -32,7 +32,14 @@ function teacherHeader(active) {
   </div></header>`;
 }
 
-export function studentsView(students, { selectedCode, loginKey, error } = {}) {
+export function studentsView(students, { formToken, selectedCode, loginKey, code = '', label = '', error } = {}) {
+  const errors = {
+    duplicate: '같은 학생 코드가 이미 등록되어 있습니다.',
+    'invalid-code': '학생 코드는 영문자 또는 숫자로 시작하고, 영문자·숫자·하이픈으로 2~24자까지 입력할 수 있습니다.',
+    'invalid-label': '관리용 표시 이름은 줄바꿈 없이 40자까지 입력할 수 있습니다.',
+    expired: '학생 추가 화면이 갱신되었습니다. 입력한 내용을 확인하고 학생 추가를 다시 눌러 주세요.',
+    storage: '학생 명단을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
+  };
   return `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>학생 관리 | 이승찬의 수학스쿨 관리자</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/admin/admin.css"><script src="/admin/student-key.js" defer></script></head>
@@ -45,13 +52,14 @@ export function studentsView(students, { selectedCode, loginKey, error } = {}) {
       <section class="panel setup">
         <h2>학생 추가</h2>
         <form class="student-create" action="/admin/students/" method="post">
+          <input type="hidden" name="formToken" value="${esc(formToken)}">
           <label for="new-student-code">학생 코드</label>
-          <input id="new-student-code" name="code" type="text" minlength="2" maxlength="24" required placeholder="예: 3-1-15" autocomplete="off">
+          <input id="new-student-code" name="code" type="text" minlength="2" maxlength="24" value="${esc(code)}" placeholder="비워 두면 자동 발급" autocomplete="off">
           <label for="new-student-label">관리용 표시 이름 (선택)</label>
-          <input id="new-student-label" name="label" type="text" maxlength="40" autocomplete="off">
+          <input id="new-student-label" name="label" type="text" maxlength="40" value="${esc(label)}" autocomplete="off">
           <button class="button primary" type="submit">학생 추가</button>
         </form>
-        ${error ? `<p class="progress-notice" role="alert">${error === 'duplicate' ? '같은 학생 코드가 이미 등록되어 있습니다.' : '학생 코드는 영문자, 숫자, 하이픈을 사용해 2~24자로 입력해 주세요.'}</p>` : ''}
+        ${error ? `<p class="progress-notice" role="alert">${esc(errors[error])}</p>` : ''}
       </section>
       <section class="panel progress-roster">
         <div class="preview-bar"><div><h2>등록 학생</h2><p>${students.length}명</p></div></div>
